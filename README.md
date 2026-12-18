@@ -2,7 +2,7 @@
 
 **English** | [中文](README.zh-CN.md)
 
-A self-contained Lean 4 formalization of Friedman's hexagonal-grid
+A self-contained Lean 4 formalization of Friedman's hexagonal-grid 
 `1-2-4-5-6` problem: the minimum number of cells is **30**.
 
 The problem asks for a finite, connected set of hexagonal cells with no
