@@ -19,8 +19,6 @@ combination:
 | `H30.lower` | Every valid set has at least 30 cells. |
 | `H30.optimum` | The minimum is exactly 30. |
 
-The formalization is not a claim of first discovery of the result.
-
 ## Problem source
 
 Erich Friedman's Math Magic, problem 1216:
