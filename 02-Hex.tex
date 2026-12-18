@@ -1,0 +1,168 @@
+% Compile twice with XeLaTeX. UTF-8. No external figures required.
+\documentclass[UTF8,11pt,fontset=fandol]{ctexart}
+\usepackage[a4paper,margin=23mm,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,longtable,array,xcolor,fancyhdr,fancyvrb,hyperref}
+\definecolor{ink}{HTML}{173653}\definecolor{accent}{HTML}{00776F}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={六角格 12456：为什么最少恰好是 30 格？}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{ink}数学证明讲义\quad /\quad 02　离散几何}\fancyhead[R]{\small\color{accent}LEAN 4.37.1}\fancyfoot[C]{\small\thepage}
+\ctexset{section/format=\large\bfseries\color{ink},subsection/format=\normalsize\bfseries\color{accent}}
+\setcounter{secnumdepth}{0}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\emergencystretch}{4em}\raggedbottom
+\newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\footnotesize,frame=leftline,rulecolor=\color{accent},xleftmargin=7pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{document}
+{\color{accent}\bfseries 02　离散几何}\par
+{\color{ink}\LARGE\bfseries 六角格 12456：为什么最少恰好是 30 格？}\par\medskip
+在无限六角格网上选有限、非空、共边连通的一组格子。每格的度数，就是所选格子中与它共边的格数。要求只出现度数 \(1,2,4,5,6\)，且五类格子一样多。允许有孔。\textbf{最少恰好 30 格。}
+
+题出自 \href{https://erich-friedman.github.io/mathmagic/1216.html}{Erich Friedman 2016 年 12 月专栏}，六角格表把这一项标为问号。下面给出构造和最小性证明，不据此主张首发。
+
+\hypertarget{ux4ece-35-ux683cux5230-30-ux683c}{%
+\subsection{1. 从 35 格到 30 格}\label{ux4ece-35-ux683cux5230-30-ux683c}}
+
+早轮验过一个 35 格构形，五类各 7 格。它解决了``有没有''，没解决``最少多少''。总数必为 5 的倍数，下一档便是 30。后续找到的是独立核验的 30 格构造，不是从旧图随手删去五格：删一个格，还会改变它所有邻格的度数。
+
+用轴坐标 \((x,y)\) 标格心。六个共边偏移为 \[
+(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1).
+\]
+
+\small\begin{longtable}[]{@{}rlll@{}}
+\toprule
+\(y\) & 35 格的 \(x\) & 30 格的 \(x\) & 30 格逐点度数 \\
+\midrule
+\endhead
+0 & 4,6,8 & 6 & 1 \\
+1 & 4,5,6,7,9,10 & 5,7 & 2,1 \\
+2 & 0,1,2,3,4,5,6,7,8 & 4,6 & 2,2 \\
+3 & 3,4,5,6,7,8 & 4,5 & 4,4 \\
+4 & 2,3,4,5,6 & 2,3,4,5,6 & 2,5,6,5,2 \\
+5 & 3,4,6 & 2,3,4,5 & 5,6,6,5 \\
+6 & 2,4 & 0,1,2,3,4,5,6 & 1,4,6,6,6,4,1 \\
+7 & 2 & 1,2,3,4 & 4,5,5,4 \\
+8 & 空 & 0,2,4 & 1,2,1 \\
+\bottomrule
+\end{longtable}\normalsize
+
+例如 \((6,0)\) 只有邻格 \((5,1)\)。对 \((4,4)\)，六个候选 \((5,4),(4,5),(3,5),(3,4),(4,3),(5,3)\) 全在表中，故度数是 6。统计最后一栏，五类各六格。
+
+\textbf{连通不能只靠度数表。} 从 \((6,0)\) 沿 \((5,1),(4,2),(4,3)\) 进入主体。把每轮新到达的格标记，距离 0 至 8 的格数为 \(1,1,1,1,3,6,7,6,4\)，恰好覆盖 30 格。以下脚本把两项核对分开做：
+
+\begin{verbatim}
+from collections import Counter, deque
+
+rows35 = [[4,6,8],[4,5,6,7,9,10],[0,1,2,3,4,5,6,7,8],
+          [3,4,5,6,7,8],[2,3,4,5,6],[3,4,6],[2,4],[2]]
+rows30 = [[6],[5,7],[4,6],[4,5],[2,3,4,5,6],[2,3,4,5],
+          [0,1,2,3,4,5,6],[1,2,3,4],[0,2,4]]
+D = [(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)]
+
+def near(p):
+    x, y = p
+    return [(x+a,y+b) for a,b in D]
+
+def audit(rows, root, k):
+    seq = [(x,y) for y,row in enumerate(rows) for x in row]
+    S = set(seq)
+    assert root in S and len(seq) == len(S) == 5*k
+    H = Counter(sum(q in S for q in near(p)) for p in S)
+    dist = {root:0}
+    queue = deque([root])
+    while queue:
+        p = queue.popleft()
+        for q in near(p):
+            if q in S and q not in dist:
+                dist[q] = dist[p]+1
+                queue.append(q)
+    assert len(dist) == len(S) and H == {d:k for d in (1,2,4,5,6)}
+    print(len(S), [H[d] for d in range(7)], "BFS",
+          [list(dist.values()).count(i) for i in range(max(dist.values())+1)])
+
+audit(rows35,(1,2),7)
+audit(rows30,(6,0),6)
+\end{verbatim}
+
+代理用 \texttt{python3\ -} 从标准输入实跑，退出 0。先列度数 0 至 6 的格数，后列从根逐层到达的格数。
+
+\begin{verbatim}
+35 [0, 7, 7, 0, 7, 7, 7] BFS [1, 2, 1, 3, 6, 6, 6, 6, 3, 1]
+30 [0, 6, 6, 0, 6, 6, 6] BFS [1, 1, 1, 1, 3, 6, 7, 6, 4]
+\end{verbatim}
+
+\hypertarget{ux4e3aux4ec0ux4e48-25-ux683cux6216ux66f4ux5c0fux90fdux4e0dux53efux80fd}{%
+\subsection{2. 为什么 25 格或更小都不可能？}\label{ux4e3aux4ec0ux4e48-25-ux683cux6216ux66f4ux5c0fux90fdux4e0dux53efux80fd}}
+
+设每种度数各有 \(k\) 格，总数便是 \(5k\)。取所有度 6 的格心组成集合 \(C\)，把中心本身和全部六邻格取并集，记为 \(B(C)\)，叫作\textbf{闭邻域}。度 6 中心周围像六片花瓣：每片至少接触中心和左右两片，因此度数至少是 3。题目不许度 3，所以 \(B(C)\) 只能用度 4、5、6 三类，每类只有 \(k\) 格，得到 \[
+|B(C)|\le3k.
+\] 注意是\textbf{取并集}，不能把重叠的邻域数成 \(7k\)。
+
+\hypertarget{ux4e09ux8f74ux4e2dux81f3ux5c11ux6709ux4e00ux4e2aux7a00ux758fux65b9ux5411}{%
+\subsubsection{三轴中至少有一个稀疏方向}\label{ux4e09ux8f74ux4e2dux81f3ux5c11ux6709ux4e00ux4e2aux7a00ux758fux65b9ux5411}}
+
+若 \(k\le5\)，考虑固定 \(x\)、固定 \(y\)、固定 \(x+y\) 的三种分层。假如每种方向都能找一条含至少三点的直线，就一共至少有九次点线关联。但五个点给至多五次基本计数；额外重复只能来自两线交点，三对线最多再给三次。严谨地说，一点落在 \(m\) 条所选直线上，贡献 \(m\le 1+\binom m2\)。所以最多 \(5+3=8\) 次，矛盾。
+
+于是至少一个方向每个非空层至多两点。可以把它当作 \(x\) 方向：交换 \(x,y\)，或用 \((x,y)\mapsto(x+y,-y)\)，都会把六种邻接偏移重新排列成同一组，不改变闭邻域。
+
+\hypertarget{ux5206ux5c42ux6570ux51faux8db3ux591fux591aux7684ux4e0dux540cux683c}{%
+\subsubsection{分层数出足够多的不同格}\label{ux5206ux5c42ux6570ux51faux8db3ux591fux591aux7684ux4e0dux540cux683c}}
+
+设有 \(r\) 个非空层，首、末层分别有 \(a,b\) 点；若只有一层，则 \(a=b=k\)。
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  在每个原有层，已有的点照数，最低点下方和最高点上方再加一格，总计 \(k+2r\)。
+\item
+  在最左一层外，把首层 \(a\) 个点各移 \((-1,0)\)，再把最高点移 \((-1,1)\)。最后一格比前 \(a\) 格都高，共 \(a+1\)。
+\item
+  在最右一层外，把末层各点移 \((1,0)\)，再把最低点移 \((1,-1)\)，共 \(b+1\)。
+\end{enumerate}
+
+这三批格落在互不相同的层中，所以 \[
+|B(C)|\ge k+2r+a+b+2.
+\] 不要求同行连续，也不要求两个非空层紧挨着。比如层型 \(1,2,2\) 时，右边是 \(5+6+1+2+2=16>15\)。
+
+\small\begin{longtable}[]{@{}rlrr@{}}
+\toprule
+\(k\) & 最坏情况怎么数 & 闭邻域至少 & \(3k\) \\
+\midrule
+\endhead
+1 & 单层，\(a=b=1\) & 7 & 3 \\
+2 & 单层 \(a=b=2\)，或双层 \(a=b=1\) & 10 & 6 \\
+3 & 双层 \(a+b=3\)，或三层 \(a+b\ge2\) & 12 & 9 \\
+4 & 双层只能是 \(2,2\)；其余至少三层 & 14 & 12 \\
+5 & 至少三层。恰三层时中层至多两点，故 \(a+b\ge3\)；四层以上用 \(a+b\ge2\) & 16 & 15 \\
+\bottomrule
+\end{longtable}\normalsize
+
+每一行都与 \(|B(C)|\le3k\) 矛盾，故 \(k\ge6\)。30 格见证达到下界。\textbf{下界没有用无孔条件，甚至不靠连通；连通性是在构造中单独验的。}
+
+\hypertarget{ux7eb8ux7b14ux8bc1ux660eux548c-lean-ux54eaux91ccux76f8ux540cux54eaux91ccux4e0dux540c}{%
+\subsection{3. 纸笔证明和 Lean 哪里相同，哪里不同？}\label{ux7eb8ux7b14ux8bc1ux660eux548c-lean-ux54eaux91ccux76f8ux540cux54eaux91ccux4e0dux540c}}
+
+纸笔证明把 1 到 5 个点的情形合成上表。Lean 用同一思路，把每层一或两点的所有顺序拆成 19 种，逐案构造不同的邻格并核对数量。坐标仍是任意整数，不是对一个有限棋盘扫图，也没有拿 Python 的构造核对替代最小性证明。
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{H30.support}：闭邻域只用度 4、5、6。
+\item
+  \texttt{H30.axes}：三轴中至少一轴每层至多两点。
+\item
+  \texttt{H30.thinBound}、\texttt{H30.expand}：选取互异邻格并覆盖三种坐标方向。
+\item
+  \texttt{H30.upper}、\texttt{H30.lower}、\texttt{H30.optimum}：分别给出构造、下界、两者合并后的最小值。
+\end{itemize}
+
+\hypertarget{ux5728ux672cux673aux590dux9a8c}{%
+\subsubsection{在本机复验}\label{ux5728ux672cux673aux590dux9a8c}}
+
+进入 Lean 源码所在目录，执行：
+
+\begin{verbatim}
+& 'D:\数学证明\lean-4.37.1-windows\bin\lean.exe' .\Hex30.lean
+\end{verbatim}
+
+使用 Lean 4.37.1，三个定理均通过验证，公理仅有 \texttt{propext}、\texttt{Classical.choice}、\texttt{Quot.sound}。见验证日志。
+
+\end{document}
