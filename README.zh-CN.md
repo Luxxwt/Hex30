@@ -16,8 +16,6 @@
 | `H30.lower` | 任意合法构造至少有 30 个格子。 |
 | `H30.optimum` | 最小值恰好为 30。 |
 
-本仓库不主张首次发现该结果。
-
 ## 题目来源
 
 Erich Friedman, Math Magic, problem 1216：
